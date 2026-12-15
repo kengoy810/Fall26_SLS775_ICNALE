@@ -15,7 +15,8 @@ Run:
     python icnale_subordination_analysis.py --csv advanced_clause_metrics.csv
 or open in VS Code and run cell by cell ("# %%" cells -> Run Cell / Interactive Window).
 """
-# %% 0. Imports and settings
+
+0. Imports and settings
 import argparse
 import itertools
 import warnings
@@ -41,7 +42,7 @@ parser.add_argument("--csv", default="advanced_clause_metrics.csv")
 parser.add_argument("--fig", default="subordination_by_prompt_proficiency.png")
 args, _ = parser.parse_known_args()  # parse_known_args keeps it working in notebooks
 
-# %% 1. Load wide data -> long format (2 rows per writer)
+1. Load wide data -> long format (2 rows per writer)
 df = pd.read_csv(args.csv)
 assert (df.SMK_prof == df.PTJ_prof).all(), "proficiency differs between essays"
 
@@ -66,18 +67,16 @@ for k in SUBTYPES:
 print("Writers per proficiency level:")
 print(df.SMK_prof.value_counts().reindex(ORDER))
 
-# %% 2. Descriptive statistics (mean, SD by prompt x proficiency)
+2. Descriptive statistics (mean, SD by prompt x proficiency)
 for v in ["DC_C", "DC_T", "dc_per100", "nominal_per100", "adverbial_per100", "relative_per100"]:
     print(f"\n--- {v}")
     print(long.groupby(["prof", "topic"])[v].agg(["mean", "std"]).round(3).unstack())
     print("overall:", long.groupby("topic")[v].mean().round(3).to_dict())
 
-
-# %% 3. Linear mixed models + likelihood-ratio tests (RQ1, RQ2, RQ3)
+3. Linear mixed models + likelihood-ratio tests (RQ1, RQ2, RQ3)
 def fit_ml(metric, rhs):
     # ML (reml=False) is required to compare models that differ in fixed effects
     return smf.mixedlm(f"{metric} ~ {rhs}", long, groups=long["pid"]).fit(reml=False)
-
 
 def lrt_table(metric):
     full = fit_ml(metric, "C(topic) * C(prof)")
@@ -100,14 +99,14 @@ lrt = pd.DataFrame([r for m in METRICS for r in lrt_table(m)],
                    columns=["metric", "effect", "chi2", "df", "p"])
 print(lrt.round(4).to_string(index=False))
 
-# %% 4. Ordinal trend of proficiency (0-3) and interaction with prompt
+4. Ordinal trend of proficiency (0-3) and interaction with prompt
 for v in ["DC_C", "DC_T", "dc_per100", "nominal_per100", "adverbial_per100", "relative_per100"]:
     m = smf.mixedlm(f"{v} ~ C(topic) * profn", long, groups=long["pid"]).fit()
     print(v, "| trend b=%.4f p=%.3f | topic x trend b=%.4f p=%.3f" % (
         m.params["profn"], m.pvalues["profn"],
         m.params["C(topic)[T.PTJ]:profn"], m.pvalues["C(topic)[T.PTJ]:profn"]))
 
-# %% 5. Effect sizes: paired prompt difference (PTJ - SMK) with 95% CI
+5. Effect sizes: paired prompt difference (PTJ - SMK) with 95% CI
 for lab, col in {"DC_C": "DC_C", "DC_T": "DC_T", "nominal/100w": "nominal_per100",
                  "adverbial/100w": "adverbial_per100", "relative/100w": "relative_per100"}.items():
     diff = df[f"PTJ_{col}"] - df[f"SMK_{col}"]
@@ -122,7 +121,7 @@ for lvl in ORDER:
     t, p = stats.ttest_1samp(diff, 0)
     print(f"{lvl}  n={len(s):3d}  diff={diff.mean():+.3f}  dz={diff.mean()/diff.std():+.2f}  p={p:.4f}")
 
-# %% 6. Post-hoc proficiency contrasts (Welch t, Holm) on writer-mean DC/C, plus ANOVA eta^2
+6. Post-hoc proficiency contrasts (Welch t, Holm) on writer-mean DC/C, plus ANOVA eta^2
 df["prof"] = df.SMK_prof
 df["DC_C_mean"] = (df.SMK_DC_C + df.PTJ_DC_C) / 2
 pairs, pvals, diffs = [], [], []
@@ -140,7 +139,7 @@ F, p = stats.f_oneway(*groups)
 k, N = len(groups), len(df)
 print(f"ANOVA: F={F:.2f}, p={p:.3f}, eta2={(F*(k-1))/(F*(k-1)+N-k):.4f}; Kruskal p={stats.kruskal(*groups).pvalue:.3f}")
 
-# %% 7. Clause-type SHARES: weighted binomial GEE (Wald tests) + Holm across the 3 types
+7. Clause-type SHARES: weighted binomial GEE (Wald tests) + Holm across the 3 types
 rows = []
 for typ in TYPES:
     d = long.copy()
@@ -165,7 +164,7 @@ print(shares.round(4).to_string(index=False))
 print("\nPooled share of each clause type by prompt:")
 print(long.groupby("topic")[TYPES].sum().div(long.groupby("topic").n_dc.sum(), axis=0).round(3))
 
-# %% 8. Model diagnostics and sensitivity checks
+8. Model diagnostics and sensitivity checks
 m = smf.mixedlm("DC_C ~ C(topic) * C(prof)", long, groups=long["pid"]).fit()
 print("Shapiro-Wilk on residuals (random 400):", stats.shapiro(m.resid.sample(400, random_state=1)))
 print("Residual skewness:", round(float(stats.skew(m.resid)), 3))
@@ -173,7 +172,7 @@ print("ICC (writer):", round(float(m.cov_re.iloc[0, 0] / (m.cov_re.iloc[0, 0] + 
 m2 = smf.mixedlm("DC_C ~ C(topic) * C(prof) + n_words", long, groups=long["pid"]).fit(reml=False)
 print("n_words covariate: b=%.5f, p=%.3f" % (m2.params["n_words"], m2.pvalues["n_words"]))
 
-# %% 9. Figure
+9. Figure
 fig, axes = plt.subplots(1, 4, figsize=(15, 3.8))
 panels = [("DC_C", "DC/C (amount)"), ("nominal_per100", "Nominal / 100 words"),
           ("adverbial_per100", "Adverbial / 100 words"), ("relative_per100", "Relative / 100 words")]
