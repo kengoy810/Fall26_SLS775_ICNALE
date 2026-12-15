@@ -1,7 +1,9 @@
 # Fall26_SLS775_ICNALE
+
 ## ⭐️NLP-corpus linguistics class final project - Topic Effects and Proficiency Development on Subordinate Clause Use in Japanese L2 Writing: A Dependency-Parsing Analysis of ICNALE
 
 ### *This repository provides the Python scripts used for syntactic complexity extraction and statistical analysis on ICNALE (ICNALE_WE_2.6). Because redistribution of the corpus data is not permitted and downloading ICNALE requires a password, the corpus files are not included here. Please register for ICNALE independently, obtain the password, and apply the scripts to your own copy of the dataset.
+
 
 #### 💻 Python Code
 
@@ -91,7 +93,6 @@ for v in ["DC_C", "DC_T", "dc_per100", "nominal_per100", "adverbial_per100", "re
     table = long.groupby(["prof", "topic"])[v].agg(["mean", "std"]).round(3).unstack()
     print(table)
     print("overall:", long.groupby("topic")[v].mean().round(3).to_dict())
-
     reset_table = long.groupby(["prof", "topic"])[v].agg(["mean", "std", "count"]).reset_index()
     reset_table.insert(0, "metric", v)
     descriptive_rows.append(reset_table)
@@ -234,7 +235,7 @@ print("\nPooled share of each clause type by prompt:")
 print(pooled_shares.round(3))
 
 
-####8. Model diagnostics and sensitivity checks
+#### 8. Model diagnostics and sensitivity checks
 m = smf.mixedlm("DC_C ~ C(topic) * C(prof)", long, groups=long["pid"]).fit()
 shapiro_result = stats.shapiro(m.resid.sample(400, random_state=1))
 skewness = float(stats.skew(m.resid))
@@ -253,7 +254,7 @@ print("ICC (writer):", round(icc, 3))
 print("n_words covariate: b=%.5f, p=%.3f" % (m2.params["n_words"], m2.pvalues["n_words"]))
 
 
-####9. Figure
+#### 9. Figure
 fig, axes = plt.subplots(1, 4, figsize=(15, 3.8))
 panels = [("DC_C", "DC/C (amount)"), ("nominal_per100", "Nominal / 100 words"),
           ("adverbial_per100", "Adverbial / 100 words"), ("relative_per100", "Relative / 100 words")]
